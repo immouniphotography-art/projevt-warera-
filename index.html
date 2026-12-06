@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WarEra Assistant · مركز المعلومات</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">UNOFFICIAL WARERA INTELLIGENCE</p>
+        <h1>WarEra Assistant</h1>
+        <p class="muted">مركز متابعة اللاعبين والدول والمعارك والسوق</p>
+      </div>
+      <div class="header-actions"><a class="map-link" href="/map">افتح خريطتنا التفاعلية</a><div class="status"><span class="dot"></span> لوحة محلية</div></div>
+    </header>
+
+    <section class="game-links-panel panel">
+      <div class="panel-head"><div><p class="eyebrow">WARERA GAME SHORTCUTS</p><h2>روابط اللعبة السريعة</h2></div><span class="pill">تفتح في تبويب جديد</span></div>
+      <div class="game-links-grid">
+        {% for link in game_links %}
+        <a class="game-link-card" href="{{ link.url }}" target="_blank" rel="noopener noreferrer">
+          <strong>{{ link.label }}</strong><span>{{ link.description }}</span><small>فتح الصفحة ↗</small>
+        </a>
+        {% endfor %}
+      </div>
+      <p class="links-note">الخريطة التفاعلية الخاصة بالمساعد موجودة محلياً في «افتح خريطتنا التفاعلية». أما روابط اللعبة أعلاه فتفتح صفحات WarEra الأصلية.</p>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat"><span>قوائم المراقبة</span><strong>{{ summary.watch_entries }}</strong></article>
+      <article class="stat"><span>لاعبون فريدون</span><strong>{{ summary.unique_players }}</strong></article>
+      <article class="stat"><span>التغييرات المسجلة</span><strong>{{ summary.changes }}</strong></article>
+      <article class="stat"><span>خوادم Discord</span><strong>{{ summary.guilds }}</strong></article>
+    </section>
+
+    <main class="main-grid">
+      <section class="panel wide personal-panel">
+        <div class="panel-head"><div><p class="eyebrow">MY WARERA PROFILE</p><h2>ملخص حسابي</h2></div><button id="load-personal" class="small-action" type="button">تحديث البيانات</button></div>
+        <div id="personal-overview" class="personal-overview muted">جارٍ تجهيز ملخص الحساب…</div>
+        <div class="personal-meta"><span>المعرّف: <code>{{ personal_ids.user_id or 'غير مضبوط' }}</code></span><span>الدولة: <code>{{ personal_ids.country_id or 'غير مضبوط' }}</code></span><span>الوحدة: <code>{{ personal_ids.mu_id or 'غير مضبوط' }}</code></span></div>
+      </section>
+
+      <section class="panel wide">
+        <div class="panel-head">
+          <div><p class="eyebrow">PLAYER MONITOR</p><h2>اللاعبون تحت المراقبة</h2></div>
+          <span class="pill">كل {{ monitor_interval }} ثانية</span>
+        </div>
+        {% if watch_entries %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>الخادم</th><th>اللاعب</th><th>معرّف اللاعب</th><th>آخر فحص</th></tr></thead>
+            <tbody>
+            {% for item in watch_entries %}
+              <tr>
+                <td><code>{{ item.guild_id }}</code></td>
+                <td>{{ item.username or 'بانتظار أول فحص' }}</td>
+                <td><code>{{ item.player_id }}</code></td>
+                <td>{{ item.checked_at or 'لم يُفحص بعد' }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="empty">لا توجد حسابات مضافة للمراقبة بعد. استخدم الأمر <code>/watch</code> من Discord.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><p class="eyebrow">WORLD INTELLIGENCE</p><h2>الدبلوماسية</h2></div></div>
+        <p class="muted">أدخل معرّف دولة لعرض الحلفاء والدول التي توجد معها حروب.</p>
+        <form id="country-form" class="lookup-form">
+          <input id="country-id" placeholder="Country ID" required autocomplete="off">
+          <button type="submit">تحليل</button>
+        </form>
+        <div id="country-result" class="result muted">لم يتم إجراء بحث بعد.</div>
+        <div class="api-shortcuts">
+          <a href="/docs" target="_blank" rel="noreferrer">واجهة API المحلية</a>
+          <a href="https://wareraplus.vercel.app/" target="_blank" rel="noreferrer">فتح خريطة WarEra+</a>
+        </div>
+      </section>
+
+      <section class="panel wide">
+        <div class="panel-head"><div><p class="eyebrow">CHANGE LOG</p><h2>آخر التغييرات المسجلة</h2></div><a href="/api/changes" target="_blank">JSON</a></div>
+        {% if changes %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>اللاعب</th><th>الحقل</th><th>القيمة السابقة</th><th>القيمة الجديدة</th><th>التاريخ</th></tr></thead>
+            <tbody>
+            {% for item in changes %}
+              <tr>
+                <td>{{ item.username }}<br><small><code>{{ item.player_id }}</code></small></td>
+                <td>{{ item.field }}</td>
+                <td><code>{{ item.old_value }}</code></td>
+                <td><code>{{ item.new_value }}</code></td>
+                <td>{{ item.changed_at }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="empty">سيظهر سجل التغييرات بعد أول فحص للاعبين وبعد رصد اختلافات فعلية في ملفاتهم العامة.</p>
+        {% endif %}
+      </section>
+    </main>
+
+    <footer>
+      <span>WarEra Assistant v0.3.0</span>
+      <span>أداة مجتمعية غير رسمية · قراءة فقط</span>
+    </footer>
+  </div>
+  <script>
+    const personalBox = document.getElementById('personal-overview');
+    const personalButton = document.getElementById('load-personal');
+    async function loadPersonalOverview() {
+      personalButton.disabled = true;
+      personalBox.textContent = 'جارٍ جلب معلومات حسابك من WarEra…';
+      try {
+        const response = await fetch('/api/personal/overview');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
+        if (!data.configured) {
+          personalBox.textContent = 'أضف معرّفاتك في ملف .env لتفعيل هذا الملخص.';
+          return;
+        }
+        personalBox.replaceChildren();
+        const profile = data.profile || {};
+        const country = data.country || {};
+        const mu = data.militaryUnit || {};
+        const cards = [
+          ['اسم اللاعب', profile.username],
+          ['المستوى', profile.leveling?.level],
+          ['الرتبة العسكرية', profile.militaryRank],
+          ['الدولة', country.name || profile.country],
+          ['الوحدة العسكرية', mu.name || profile.mu],
+          ['إجمالي الأضرار', profile.stats?.damagesCount],
+          ['الشركات', Array.isArray(data.companies) ? data.companies.length : '—'],
+          ['المعدات المجهزة', Array.isArray(data.equipment) ? data.equipment.length : '—']
+        ];
+        const grid = document.createElement('div'); grid.className = 'personal-grid';
+        for (const [label, value] of cards) {
+          const item = document.createElement('div'); item.className = 'personal-value';
+          const key = document.createElement('span'); key.textContent = label;
+          const val = document.createElement('strong'); val.textContent = value === null || value === undefined || value === '' ? '—' : String(value);
+          item.append(key, val); grid.appendChild(item);
+        }
+        personalBox.appendChild(grid);
+        if (data.errors && Object.keys(data.errors).length) {
+          const warning = document.createElement('p'); warning.className = 'links-note';
+          warning.textContent = 'بعض معلومات الحساب لم تُجلب: ' + Object.keys(data.errors).join('، ') + '. تحقق من صلاحية الاتصال ومفتاح API إن كنت تستخدمه.';
+          personalBox.appendChild(warning);
+        }
+        if (Array.isArray(data.equipment) && data.equipment.length) {
+          const gear = document.createElement('p'); gear.className = 'personal-gear';
+          gear.textContent = 'المعدات المجهزة حالياً: ' + data.equipment.map(x => `${x.slot || 'عنصر'}: ${x.name || x.itemCode || x.code || '—'}`).join(' · ');
+          personalBox.appendChild(gear);
+        }
+      } catch (error) {
+        personalBox.textContent = `تعذّر جلب الملخص: ${error.message}. يمكنك استخدام روابط اللعبة المباشرة أعلاه.`;
+      } finally { personalButton.disabled = false; }
+    }
+    personalButton.addEventListener('click', loadPersonalOverview);
+    loadPersonalOverview();
+
+    const form = document.getElementById('country-form');
+    const result = document.getElementById('country-result');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const id = document.getElementById('country-id').value.trim();
+      if (!id) return;
+      result.textContent = 'جارٍ جلب بيانات الدولة…';
+      try {
+        const response = await fetch(`/api/country/${encodeURIComponent(id)}/diplomacy`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'Request failed');
+        result.replaceChildren();
+        const heading = document.createElement('strong');
+        heading.textContent = `${data.country.name || id} · ${id}`;
+        result.appendChild(heading);
+        const lists = [
+          ['الحلفاء', data.allies],
+          ['الدول التي توجد معها حروب', data.wars_with]
+        ];
+        for (const [label, rows] of lists) {
+          const title = document.createElement('h3'); title.textContent = `${label} (${rows.length})`;
+          const line = document.createElement('p');
+          line.textContent = rows.length ? rows.map(x => `${x.name} [${x.id}]`).join('، ') : 'لا توجد بيانات';
+          result.append(title, line);
+        }
+      } catch (error) {
+        result.textContent = `تعذّر جلب البيانات: ${error.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>الخريطة الاستراتيجية · WarEra Assistant</title>
+  <link rel="stylesheet" href="/static/map.css">
+</head>
+<body>
+  <div class="map-shell">
+    <header class="map-header">
+      <div>
+        <p class="eyebrow">WARERA STRATEGIC INTELLIGENCE</p>
+        <h1>الخريطة الاستراتيجية</h1>
+        <p class="subhead">خريطة المناطق والدول وروابط البحر وخطوط الهجوم · بيانات الخريطة العامة</p>
+      </div>
+      <div class="header-buttons">
+        <a class="button secondary" href="/">العودة إلى لوحة المساعد</a>
+        <a class="button secondary" href="https://app.warera.io/battles" target="_blank" rel="noopener noreferrer">المعارك داخل اللعبة ↗</a>
+        <button id="refresh-map" class="button primary" type="button">تحديث بيانات الخريطة</button>
+      </div>
+    </header>
+
+    <section class="map-toolbar" aria-label="أدوات الخريطة">
+      <form id="search-form" class="search-box">
+        <input id="map-search" type="search" placeholder="ابحث عن دولة أو منطقة أو معرّف..." autocomplete="off">
+        <button class="button primary" type="submit">بحث</button>
+      </form>
+      <div class="view-switch" role="group" aria-label="نوع العرض">
+        <button class="view-button active" data-mode="regions" type="button">المناطق</button>
+        <button class="view-button" data-mode="countries" type="button">الدول</button>
+      </div>
+      <label class="toggle"><input id="toggle-country-labels" type="checkbox" checked><span>أسماء الدول</span></label>
+      <label class="toggle"><input id="toggle-region-labels" type="checkbox"><span>أسماء المناطق</span></label>
+      <label class="toggle"><input id="toggle-attack-lines" type="checkbox" checked><span>خطوط الهجوم</span></label>
+      {% if country_id %}<button id="my-country" class="button secondary" data-country-id="{{ country_id }}" type="button">الانتقال إلى دولتي</button>{% endif %}
+      <button id="reset-view" class="button secondary" type="button">إعادة ضبط العرض</button>
+    </section>
+
+    <nav class="game-nav" aria-label="روابط WarEra">
+      {% for link in game_links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }} ↗</a>{% endfor %}
+    </nav>
+
+    <section class="map-stats" aria-live="polite">
+      <div class="stat"><span>المناطق</span><strong id="stat-regions">—</strong></div>
+      <div class="stat"><span>الدول</span><strong id="stat-countries">—</strong></div>
+      <div class="stat"><span>خطوط الهجوم</span><strong id="stat-attacks">—</strong></div>
+      <div class="stat"><span>آخر تحديث من اللعبة</span><strong id="stat-updated">—</strong></div>
+      <div class="map-status" id="map-status" role="status">اضغط «تحديث بيانات الخريطة» أو انتظر تحميل البيانات.</div>
+    </section>
+
+    <main class="map-layout">
+      <section class="map-card">
+        <div class="map-card-head">
+          <div><span class="eyebrow">LIVE WORLD MAP</span><h2 id="map-view-title">خريطة المناطق</h2></div>
+          <span class="hint">عجلة الفأرة للتكبير · اسحب لتحريك الخريطة · اضغط على منطقة للتفاصيل</span>
+        </div>
+        <div class="map-stage" id="map-stage">
+          <svg id="world-map" viewBox="0 0 1400 565" role="img" aria-label="خريطة تفاعلية لعالم WarEra" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="attack-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L7,3 z" fill="#ff647c"></path>
+              </marker>
+              <pattern id="sea-grid" width="70" height="70" patternUnits="userSpaceOnUse">
+                <path d="M70 0H0V70" fill="none" stroke="#18304a" stroke-width=".7" opacity=".34"></path>
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="1400" height="565" fill="#071522"></rect>
+            <rect x="0" y="0" width="1400" height="565" fill="url(#sea-grid)"></rect>
+            <g id="map-content"></g>
+          </svg>
+          <div class="map-loading" id="map-loading"><div class="loader"></div><strong>تحميل خريطة WarEra</strong><span>قد يستغرق التحميل الأول بضع ثوانٍ</span></div>
+        </div>
+        <div class="map-legend">
+          <span><i class="legend-dot land"></i> مناطق / دول</span>
+          <span><i class="legend-dot ally"></i> حدود حلفاء</span>
+          <span><i class="legend-dot enemy"></i> حدود أعداء</span>
+          <span><i class="legend-line attack"></i> خط هجوم</span>
+          <span><i class="legend-line overseas"></i> رابط بحري</span>
+        </div>
+      </section>
+
+      <aside class="detail-card">
+        <div class="detail-head">
+          <span class="eyebrow">INTELLIGENCE PANEL</span>
+          <h2>معلومات العنصر المحدد</h2>
+          <p>اختر دولة أو منطقة من الخريطة لعرض التفاصيل المتاحة.</p>
+        </div>
+        <div id="selection-details" class="selection-details empty-details">
+          <div class="empty-icon">⌖</div>
+          <strong>لا يوجد اختيار بعد</strong>
+          <span>اضغط على أي مساحة ملوّنة في الخريطة.</span>
+        </div>
+        <div class="detail-footer">
+          <a href="/api/map" target="_blank" rel="noreferrer">عرض بيانات الخريطة JSON</a>
+          <a href="/docs" target="_blank" rel="noreferrer">وثائق API المحلية</a>
+        </div>
+      </aside>
+    </main>
+
+    <footer><span>WarEra Assistant · خريطة قراءة فقط</span><span>البيانات الجغرافية من واجهة WarEra العامة · لا تنفذ الخريطة أي إجراء داخل اللعبة</span></footer>
+  </div>
+  <script src="/static/map.js" defer></script>
+</body>
+</html>
